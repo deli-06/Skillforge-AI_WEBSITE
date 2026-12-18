@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Adaptive Learning Platform</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge { background: #1e293b; border: 1px solid #334155; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; }
+    h2 { margin-top: 0; font-size: 1.15rem; color: #38bdf8; }
+    select, input, button {
+      padding: 10px 14px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #f8fafc; font-size: 0.95rem;
+    }
+    button { background: #0284c7; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #dc2626; }
+    button.danger:hover { background: #b91c1c; }
+    .q-block { margin-bottom: 14px; padding: 12px; background: #0f172a; border-radius: 8px; }
+    .q-block label { display: block; margin: 6px 0; cursor: pointer; font-size: 0.9rem; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .alert { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 0.9rem; }
+    .alert.pass { background: #064e3b; border: 1px solid #10b981; }
+    .alert.fail { background: #7f1d1d; border: 1px solid #ef4444; }
+    .roadmap-item { padding: 10px; background: #0f172a; border-left: 4px solid #38bdf8; margin-bottom: 8px; border-radius: 6px; font-size: 0.9rem; }
+    .roadmap-item.remedial { border-left-color: #ef4444; }
+    .chat-box { height: 180px; overflow-y: auto; background: #0f172a; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 0.9rem; }
+    .msg { margin-bottom: 8px; }
+    .msg strong { color: #38bdf8; }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>AI Adaptive Learning Platform</h1>
+        <small style="color:#94a3b8;">Goal: <span id="goalLabel">Full-Stack Developer</span></small>
+      </div>
+      <div class="badge">XP: <strong id="xpPoints">100</strong> | Passing: <strong>70%</strong></div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>JavaScript Skill Assessment</h2>
+        <form id="quizForm">
+          <div id="questions"></div>
+          <div class="btn-row">
+            <button type="submit">Submit Quiz</button>
+            <button type="button" class="danger" onclick="submitQuiz(true)">Simulate Low Score (25%)</button>
+          </div>
+        </form>
+        <div id="resultBox"></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card">
+          <h2>Career Goal & Adaptive Roadmap</h2>
+          <select id="careerSelect" onchange="changeCareer()" style="width:100%; margin-bottom:12px;">
+            <option value="Full-Stack Developer">Full-Stack Developer</option>
+            <option value="AI / ML Engineer">AI / ML Engineer</option>
+            <option value="Backend Engineer">Backend Engineer</option>
+          </select>
+          <div id="roadmap"></div>
+        </div>
+
+        <div class="card">
+          <h2>AI Mentor Chat</h2>
+          <div class="chat-box" id="chatBox">
+            <div class="msg"><strong>Mentor:</strong> Hi! Take the quiz or switch your career goal—I will adapt your roadmap automatically.</div>
+          </div>
+          <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Ask about your roadmap..." />
+            <button type="button" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      { topic: "Closures", q: "Which keyword gives block-scoped variables in JS?", opts: ["var", "let", "function", "with"], ans: 1 },
+      { topic: "Async/Await", q: "What does an async function always return?", opts: ["String", "Array", "Promise", "Boolean"], ans: 2 },
+      { topic: "DOM", q: "Which method selects the first matching element?", opts: ["querySelector", "getElements", "findNode", "selectOne"], ans: 0 },
+      { topic: "Arrays", q: "Which array method returns a new transformed array?", opts: ["forEach", "push", "map", "splice"], ans: 2 }
+    ];
+
+    let xp = 100;
+    let roadmapItems = [
+      { text: "Phase 1: Core JavaScript & DOM Basics", remedial: false },
+      { text: "Phase 2: API Integration & Async JS", remedial: false },
+      { text: "Phase 3: Full-Stack Project Deployment", remedial: false }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById("questions");
+      container.innerHTML = quizData.map((item, idx) => `
+        <div class="q-block">
+          <div><strong>Q${idx + 1} (${item.topic}):</strong> ${item.q}</div>
+          ${item.opts.map((opt, oIdx) => `
+            <label><input type="radio" name="q${idx}" value="${oIdx}" /> ${opt}</label>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function renderRoadmap() {
+      document.getElementById("roadmap").innerHTML = roadmapItems.map(i => `
+        <div class="roadmap-item ${i.remedial ? "remedial" : ""}">${i.text}</div>
+      `).join("");
+    }
+
+    function addMentorMsg(text) {
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="msg"><strong>Mentor:</strong> ${text}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function submitQuiz(simulateLow = false) {
+      let correct = 0;
+      const weakTopics = [];
+
+      quizData.forEach((item, idx) => {
+        if (simulateLow) {
+          if (idx === quizData.length - 1) correct++;
+          else weakTopics.push(item.topic);
+        } else {
+          const picked = document.querySelector(`input[name="q${idx}"]:checked`);
+          if (picked && Number(picked.value) === item.ans) correct++;
+          else weakTopics.push(item.topic);
+        }
+      });
+
+      const score = Math.round((correct / quizData.length) * 100);
+      const passed = score >= 70;
+      xp += passed ? 90 : 35;
+      document.getElementById("xpPoints").textContent = xp;
+
+      const box = document.getElementById("resultBox");
+      if (passed) {
+        box.innerHTML = `<div class="alert pass"><strong>Score: ${score}% (${score >= 85 ? "Mastered" : "Passed"})</strong><br/>Great job! +90 XP added.</div>`;
+        roadmapItems = roadmapItems.filter(i => !i.remedial);
+        addMentorMsg(`You scored ${score}%! Roadmap stays on track.`);
+      } else {
+        box.innerHTML = `<div class="alert fail"><strong>Score: ${score}% (Needs Remediation)</strong><br/>Weak topics: ${weakTopics.join(", ")}. Adaptive Remedial Lab added to Phase 1! (+35 XP)</div>`;
+        roadmapItems = [
+          { text: `Remedial Lab: Revise ${weakTopics.join(", ")}`, remedial: true },
+          ...roadmapItems.filter(i => !i.remedial)
+        ];
+        addMentorMsg(`Low score alert (${score}%). I added a Remedial Lab for ${weakTopics.join(", ")} in Phase 1.`);
+      }
+      renderRoadmap();
+    }
+
+    document.getElementById("quizForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitQuiz(false);
+    });
+
+    function changeCareer() {
+      const goal = document.getElementById("careerSelect").value;
+      document.getElementById("goalLabel").textContent = goal;
+      roadmapItems = [
+        { text: `Phase 1: Core Foundations for ${goal}`, remedial: false },
+        { text: `Phase 2: Practical Projects in ${goal}`, remedial: false },
+        { text: `Phase 3: Portfolio & Interview Prep`, remedial: false }
+      ];
+      renderRoadmap();
+      addMentorMsg(`Career goal switched to ${goal}. Roadmap recalibrated!`);
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="msg"><strong style="color:#a7f3d0;">You:</strong> ${text}</div>`;
+      input.value = "";
+      setTimeout(() => {
+        addMentorMsg(`Focus on your current Phase 1 task for ${document.getElementById("goalLabel").textContent} and retake the quiz to hit 70%+.`);
+      }, 300);
+    }
+
+    renderQuiz();
+    renderRoadmap();
+  </script>
+</body>
+</html>
